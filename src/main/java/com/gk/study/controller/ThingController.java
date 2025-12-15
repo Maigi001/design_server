@@ -118,4 +118,15 @@ public class ThingController {
 
         return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
     }
+
+    /**
+     * 获取家政人员管理列表(用于晋级管理模块)
+     * 包含等级、好评率、平均评分等信息
+     */
+    @Access(level = AccessLevel.ADMIN)
+    @RequestMapping(value = "/levelManageList", method = RequestMethod.GET)
+    public APIResponse levelManageList(){
+        List<Thing> list = service.getThingListWithStats();
+        return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
+    }
 }

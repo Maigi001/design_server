@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.gk.study.entity.Thing;
 import com.gk.study.entity.ThingTag;
+import com.gk.study.mapper.CommentMapper;
 import com.gk.study.mapper.ThingMapper;
 import com.gk.study.mapper.ThingTagMapper;
 import com.gk.study.service.ThingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +26,9 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
 
     @Autowired
     ThingTagMapper thingTagMapper;
+
+    @Autowired
+    CommentMapper commentMapper;
 
     @Override
     public List<Thing> getThingList(String keyword, String sort, String c, String tag) {
@@ -163,6 +168,47 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
         QueryWrapper<Thing> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("user_id", userId);
         return mapper.selectList(queryWrapper);
+    }
+
+    @Override
+    public List<Thing> getThingListWithStats() {
+        // 获取所有家政服务
+        QueryWrapper<Thing> queryWrapper = new QueryWrapper<>();
+        queryWrapper.orderByDesc("create_time");
+        List<Thing> things = mapper.selectList(queryWrapper);
+
+        // 为每个家政服务计算统计数据
+        DecimalFormat df = new DecimalFormat("#.##");
+        for (Thing thing : things) {
+            Long thingId = thing.getId();
+            
+            // 获取评论总数
+            Long commentCount = commentMapper.getCommentCount(thingId);
+            
+            // 获取平均评分并更新到score字段
+            Double avgRating = commentMapper.getAvgRating(thingId);
+            if (avgRating != null) {
+                thing.setScore(df.format(avgRating));
+            } else {
+                thing.setScore("0");
+            }
+            
+            // 计算好评率(4星及以上为好评)
+            if (commentCount > 0) {
+                Long goodCommentCount = commentMapper.getGoodCommentCount(thingId, 4);
+                double goodRating = (goodCommentCount * 100.0) / commentCount;
+                thing.setGoodRating(df.format(goodRating) + "%");
+            } else {
+                thing.setGoodRating("0%");
+            }
+            
+            // 确保等级字段有值
+            if (thing.getLevel() == null || thing.getLevel().isEmpty()) {
+                thing.setLevel("初级");
+            }
+        }
+        
+        return things;
     }
 
     public void setThingTags(Thing thing) {
