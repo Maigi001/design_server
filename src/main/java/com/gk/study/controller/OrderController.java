@@ -61,9 +61,24 @@ public class OrderController {
 
     @RequestMapping(value = "/update", method = RequestMethod.POST)
     @Transactional
-    public APIResponse update(Order order) throws IOException {
-        service.updateOrder(order);
-        return new APIResponse(ResponeCode.SUCCESS, "更新成功");
+    public APIResponse update(String userId, String id, String count, String serviceStatus) throws IOException {
+        try {
+            // 根据serviceStatus判断是支付还是取消
+            if ("1".equals(serviceStatus)) {
+                // 支付成功,创建已支付订单并更新服务状态为服务中
+                service.createPaidOrder(userId, id, count);
+                return new APIResponse(ResponeCode.SUCCESS, "支付成功");
+            } else if ("0".equals(serviceStatus)) {
+                // 取消订单,恢复服务状态为空闲
+                service.cancelOrderAndRestoreService(userId, id);
+                return new APIResponse(ResponeCode.SUCCESS, "取消成功");
+            } else {
+                return new APIResponse(ResponeCode.FAIL, "无效的服务状态参数");
+            }
+        } catch (Exception e) {
+            logger.error("订单操作失败: " + e.getMessage());
+            return new APIResponse(ResponeCode.FAIL, e.getMessage());
+        }
     }
 
     @Access(level = AccessLevel.ADMIN)
@@ -86,6 +101,35 @@ public class OrderController {
         order.setStatus("7"); // 7=取消
         service.updateOrder(order);
         return new APIResponse(ResponeCode.SUCCESS, "取消成功");
+    }
+    
+    /**
+     * 更新订单与家政服务状态的关联接口
+     * 用于支付创建订单或取消订单,同时更新家政服务状态
+     * @param userId 用户ID
+     * @param id 服务ID(thingId)
+     * @param count 数量
+     * @param status 订单状态: 0-已取消, 1-待支付, 2-已支付
+     * @param serviceStatus 服务状态: 0-空闲, 1-服务中
+     */
+    @RequestMapping(value = "/updateOrderAndService", method = RequestMethod.POST)
+    public APIResponse updateOrderAndService(String userId, String id, String count, String status, String serviceStatus) {
+        try {
+            if ("1".equals(serviceStatus)) {
+                // 支付成功,创建已支付订单并更新服务状态为服务中
+                service.createPaidOrderWithStatus(userId, id, count, status);
+                return new APIResponse(ResponeCode.SUCCESS, "预约成功");
+            } else if ("0".equals(serviceStatus)) {
+                // 取消订单,恢复服务状态为空闲
+                service.cancelOrderAndRestoreServiceWithStatus(userId, id, status);
+                return new APIResponse(ResponeCode.SUCCESS, "取消成功");
+            } else {
+                return new APIResponse(ResponeCode.FAIL, "无效的服务状态参数");
+            }
+        } catch (Exception e) {
+            logger.error("订单操作失败: " + e.getMessage(), e);
+            return new APIResponse(ResponeCode.FAIL, e.getMessage());
+        }
     }
 
 }
