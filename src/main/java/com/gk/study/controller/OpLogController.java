@@ -3,17 +3,21 @@ package com.gk.study.controller;
 import com.gk.study.common.APIResponse;
 import com.gk.study.common.ResponeCode;
 import com.gk.study.entity.OpLog;
+import com.gk.study.entity.ThingOperationLog;
 import com.gk.study.service.OpLogService;
+import com.gk.study.service.ThingOperationLogService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 // 负责操作日志和登录日志
 @RestController
@@ -24,6 +28,9 @@ public class OpLogController {
 
     @Autowired
     OpLogService service;
+    
+    @Autowired
+    ThingOperationLogService thingOperationLogService;
 
     @RequestMapping(value = "/list", method = RequestMethod.GET)
     public APIResponse list(){
@@ -60,6 +67,32 @@ public class OpLogController {
     public APIResponse update(OpLog opLog) throws IOException {
         service.updateOpLog(opLog);
         return new APIResponse(ResponeCode.SUCCESS, "更新成功");
+    }
+    
+    // ==================== 家政操作日志相关接口 ====================
+    
+    @RequestMapping(value = "/thingLogList", method = RequestMethod.GET)
+    public APIResponse thingLogList() {
+        List<ThingOperationLog> list = thingOperationLogService.getThingLogList();
+        return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
+    }
+
+    @RequestMapping(value = "/createThingLog", method = RequestMethod.POST)
+    @Transactional
+    public APIResponse createThingLog(ThingOperationLog log) {
+        thingOperationLogService.createThingLog(log);
+        return new APIResponse(ResponeCode.SUCCESS, "创建成功");
+    }
+
+    @RequestMapping(value = "/deleteThingLog", method = RequestMethod.POST)
+    public APIResponse deleteThingLog(String ids) {
+        System.out.println("ids===" + ids);
+        // 批量删除
+        String[] arr = ids.split(",");
+        for (String id : arr) {
+            thingOperationLogService.deleteThingLog(id);
+        }
+        return new APIResponse(ResponeCode.SUCCESS, "删除成功");
     }
 
 }

@@ -51,6 +51,21 @@ public class Thing implements Serializable {
     public String goodRating; // 好评率
     @TableField
     public String serviceStatus; // 服务状态:0-空闲,1-服务中
+    
+    // 价格档位相关字段
+    @TableField
+    public String weekendPrice; // 周末价格(元/小时)
+    @TableField
+    public String holidayPrice; // 节假日价格(元/小时)
+    
+    // 下架相关字段
+    @TableField
+    public String offlineType; // 下架类型:clear-库存清零,manual-手动停售
+    @TableField
+    public String offlineReason; // 下架原因(手动停售时必填)
+    @TableField
+    public String offlineTime; // 下架时间
+    
     @TableField
     public Long classificationId;
 

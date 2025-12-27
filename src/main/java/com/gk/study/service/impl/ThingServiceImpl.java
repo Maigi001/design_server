@@ -9,14 +9,15 @@ import com.gk.study.mapper.CommentMapper;
 import com.gk.study.mapper.ThingMapper;
 import com.gk.study.mapper.ThingTagMapper;
 import com.gk.study.service.ThingService;
+import com.gk.study.service.ThingOperationLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.text.SimpleDateFormat;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,6 +30,9 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
 
     @Autowired
     CommentMapper commentMapper;
+    
+    @Autowired
+    ThingOperationLogService operationLogService;
 
     @Override
     public List<Thing> getThingList(String keyword, String sort, String c, String tag) {
@@ -88,8 +92,19 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void createThing(Thing thing) {
         System.out.println(thing);
+        
+        // 1. 验证价格
+        validatePrice(thing.getPrice(), "平日价格");
+        validatePrice(thing.getWeekendPrice(), "周末价格");
+        validatePrice(thing.getHolidayPrice(), "节假日价格");
+        
+        // 2. 设置默认价格
+        setDefaultPrices(thing);
+        
+        // 3. 设置创建时间和默认值
         thing.setCreateTime(String.valueOf(System.currentTimeMillis()));
 
         if (thing.getPv() == null) {
@@ -113,23 +128,72 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
         if (thing.getServiceStatus() == null || thing.getServiceStatus().isEmpty()) {
             thing.setServiceStatus("0");
         }
+        
+        // 4. 插入数据
         mapper.insert(thing);
-        // 更新tag
+        
+        // 5. 更新tag
         setThingTags(thing);
+        
+        // 6. 记录创建日志
+        operationLogService.logAsync(thing.getId(), thing.getTitle(), "create",
+            "新增家政服务", null, thing, null);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteThing(String id) {
+        // 1. 查询要删除的记录
+        Thing thing = mapper.selectById(id);
+        
+        if (thing != null) {
+            // 2. 记录删除日志
+            operationLogService.logAsync(thing.getId(), thing.getTitle(), "delete",
+                "删除家政服务", thing, null, null);
+        }
+        
+        // 3. 删除记录
         mapper.deleteById(id);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void updateThing(Thing thing) {
-
-        // 更新tag
+        // 1. 查询原有数据
+        Thing oldThing = mapper.selectById(thing.getId());
+        if (oldThing == null) {
+            throw new RuntimeException("家政服务不存在");
+        }
+        
+        // 2. 验证价格
+        validatePrice(thing.getPrice(), "平日价格");
+        validatePrice(thing.getWeekendPrice(), "周末价格");
+        validatePrice(thing.getHolidayPrice(), "节假日价格");
+        
+        // 3. 处理状态变更(上架/下架)
+        if (!Objects.equals(oldThing.getStatus(), thing.getStatus())) {
+            handleThingOffline(thing, oldThing);
+        }
+        
+        // 4. 检测价格变更
+        boolean priceChanged = isPriceChanged(oldThing, thing);
+        
+        // 5. 更新tag
         setThingTags(thing);
-
+        
+        // 6. 更新数据
         mapper.updateById(thing);
+        
+        // 7. 记录操作日志
+        operationLogService.logAsync(thing.getId(), thing.getTitle(), "update",
+            "修改家政信息", oldThing, thing, null);
+        
+        // 8. 如果价格变更,额外记录价格变更日志
+        if (priceChanged) {
+            String changeDesc = generatePriceChangeDesc(oldThing, thing);
+            operationLogService.logAsync(thing.getId(), thing.getTitle(), "price_change",
+                changeDesc, oldThing, thing, null);
+        }
     }
 
     @Override
@@ -224,6 +288,125 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
                 thingTag.setTagId(tag);
                 thingTagMapper.insert(thingTag);
             }
+        }
+    }
+    
+    /**
+     * 验证价格格式
+     */
+    private void validatePrice(String price, String priceName) {
+        if (price != null && !price.isEmpty()) {
+            try {
+                BigDecimal priceValue = new BigDecimal(price);
+                if (priceValue.compareTo(BigDecimal.ZERO) < 0) {
+                    throw new RuntimeException(priceName + "不能为负数");
+                }
+                // 限制小数位数为2位
+                if (priceValue.scale() > 2) {
+                    throw new RuntimeException(priceName + "最多保留两位小数");
+                }
+            } catch (NumberFormatException e) {
+                throw new RuntimeException(priceName + "格式不正确");
+            }
+        }
+    }
+    
+    /**
+     * 设置默认价格(如果周末价格或节假日价格未设置,使用平日价格)
+     */
+    private void setDefaultPrices(Thing thing) {
+        if (thing.getWeekendPrice() == null || thing.getWeekendPrice().isEmpty()) {
+            thing.setWeekendPrice(thing.getPrice());
+        }
+        if (thing.getHolidayPrice() == null || thing.getHolidayPrice().isEmpty()) {
+            thing.setHolidayPrice(thing.getPrice());
+        }
+    }
+    
+    /**
+     * 检测价格是否发生变更
+     */
+    private boolean isPriceChanged(Thing oldThing, Thing newThing) {
+        return !Objects.equals(oldThing.getPrice(), newThing.getPrice())
+            || !Objects.equals(oldThing.getWeekendPrice(), newThing.getWeekendPrice())
+            || !Objects.equals(oldThing.getHolidayPrice(), newThing.getHolidayPrice());
+    }
+    
+    /**
+     * 生成价格变更描述
+     */
+    private String generatePriceChangeDesc(Thing oldThing, Thing newThing) {
+        StringBuilder desc = new StringBuilder("价格变更:");
+        
+        if (!Objects.equals(oldThing.getPrice(), newThing.getPrice())) {
+            desc.append(String.format("平日价格从%s元调整为%s元;", 
+                oldThing.getPrice(), newThing.getPrice()));
+        }
+        if (!Objects.equals(oldThing.getWeekendPrice(), newThing.getWeekendPrice())) {
+            desc.append(String.format("周末价格从%s元调整为%s元;", 
+                oldThing.getWeekendPrice(), newThing.getWeekendPrice()));
+        }
+        if (!Objects.equals(oldThing.getHolidayPrice(), newThing.getHolidayPrice())) {
+            desc.append(String.format("节假日价格从%s元调整为%s元;", 
+                oldThing.getHolidayPrice(), newThing.getHolidayPrice()));
+        }
+        
+        return desc.toString();
+    }
+    
+    /**
+     * 验证下架参数
+     */
+    private void validateOffline(Thing thing) {
+        if ("1".equals(thing.getStatus())) {
+            // 必须提供下架类型
+            if (thing.getOfflineType() == null || thing.getOfflineType().isEmpty()) {
+                throw new RuntimeException("下架时必须选择下架方式");
+            }
+            
+            // 手动停售必须提供原因
+            if ("manual".equals(thing.getOfflineType())) {
+                if (thing.getOfflineReason() == null || thing.getOfflineReason().isEmpty()) {
+                    throw new RuntimeException("手动停售必须填写停售原因");
+                }
+                if (thing.getOfflineReason().trim().length() < 5) {
+                    throw new RuntimeException("停售原因至少需要5个字符");
+                }
+            }
+        }
+    }
+    
+    /**
+     * 处理家政服务下架
+     */
+    private void handleThingOffline(Thing thing, Thing oldThing) {
+        String oldStatus = oldThing.getStatus();
+        String newStatus = thing.getStatus();
+        
+        // 上架 -> 下架
+        if ("0".equals(oldStatus) && "1".equals(newStatus)) {
+            // 验证下架参数
+            validateOffline(thing);
+            
+            // 设置下架时间
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            thing.setOfflineTime(sdf.format(new Date()));
+            
+            // 记录下架日志
+            String offlineTypeDesc = "clear".equals(thing.getOfflineType()) ? "库存清零" : "手动停售";
+            operationLogService.logAsync(thing.getId(), thing.getTitle(), "offline",
+                "下架方式:" + offlineTypeDesc, oldThing, thing, thing.getOfflineReason());
+        }
+        // 下架 -> 上架
+        else if ("1".equals(oldStatus) && "0".equals(newStatus)) {
+            // 清空下架信息
+            thing.setOfflineType(null);
+            thing.setOfflineReason(null);
+            thing.setOfflineTime(null);
+            
+            // 记录上架日志
+            operationLogService.logAsync(thing.getId(), thing.getTitle(), "online",
+                "家政服务重新上架", oldThing, thing, null);
         }
     }
 
