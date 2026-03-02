@@ -129,4 +129,23 @@ public class ThingController {
         List<Thing> list = service.getThingListWithStats();
         return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
     }
+    
+    /**
+     * 获取未关联用户的服务列表（用于家政人员注册时选择）
+     * 查询serviceUserId为空且状态为上架(1)的服务记录
+     */
+    @RequestMapping(value = "/unassigned", method = RequestMethod.GET)
+    public APIResponse getUnassignedThings(){
+        List<Thing> list = service.getThingList(null, null, null, null);
+        // 过滤出serviceUserId为空且状态为上架的服务
+        List<Thing> unassignedList = list.stream()
+            .filter(thing -> {
+                Long serviceUserId = thing.getServiceUserId();
+                boolean isUnassigned = (serviceUserId == null);
+                boolean isOnline = "0".equals(thing.getStatus()); // 0表示上架，1表示下架
+                return isUnassigned && isOnline;
+            })
+            .collect(java.util.stream.Collectors.toList());
+        return new APIResponse(ResponeCode.SUCCESS, "查询成功", unassignedList);
+    }
 }

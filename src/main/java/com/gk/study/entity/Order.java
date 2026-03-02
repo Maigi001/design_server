@@ -35,6 +35,10 @@ public class Order implements Serializable {
     public String receiverPhone;
     @TableField
     public String remark;
+    @TableField
+    public Long serviceUserId; // 家政服务人员ID
+    @TableField
+    public String serviceUsername; // 家政服务人员用户名
 
     @TableField(exist = false)
     public String username; // 用户名

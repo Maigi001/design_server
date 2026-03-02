@@ -3,9 +3,15 @@ package com.gk.study.controller;
 import com.gk.study.common.APIResponse;
 import com.gk.study.common.ResponeCode;
 import com.gk.study.entity.Order;
+import com.gk.study.entity.OrderNotification;
+import com.gk.study.entity.Thing;
+import com.gk.study.entity.User;
 import com.gk.study.permission.Access;
 import com.gk.study.permission.AccessLevel;
+import com.gk.study.service.OrderNotificationService;
 import com.gk.study.service.OrderService;
+import com.gk.study.service.ThingService;
+import com.gk.study.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.annotation.Resource;
 import java.io.IOException;
 import java.util.List;
 
@@ -25,6 +32,15 @@ public class OrderController {
 
     @Autowired
     OrderService service;
+    
+    @Resource
+    private ThingService thingService;
+    
+    @Resource
+    private UserService userService;
+    
+    @Resource
+    private OrderNotificationService notificationService;
 
     @RequestMapping(value = "/list", method = RequestMethod.GET)
     public APIResponse list(){
@@ -43,7 +59,55 @@ public class OrderController {
     @RequestMapping(value = "/create", method = RequestMethod.POST)
     @Transactional
     public APIResponse create(Order order) throws IOException {
+        // 创建订单
         service.createOrder(order);
+        
+        // 获取家政服务信息
+        Thing thing = thingService.getThingById(order.getThingId());
+        
+        // 如果家政服务关联了服务人员，创建通知
+        if (thing != null && thing.getServiceUserId() != null) {
+            try {
+                // 设置订单的家政服务人员信息
+                order.setServiceUserId(thing.getServiceUserId());
+                order.setServiceUsername(thing.getServiceUsername());
+                service.updateOrder(order);
+                
+                // 创建订单通知
+                OrderNotification notification = new OrderNotification();
+                notification.setOrderId(order.getId());
+                notification.setServiceUserId(thing.getServiceUserId());
+                notification.setCustomerUserId(Long.parseLong(order.getUserId()));
+                notification.setThingId(Long.parseLong(order.getThingId()));
+                notification.setThingTitle(thing.getTitle());
+                notification.setNotificationType("新订单");
+                
+                // 获取客户信息
+                User customer = userService.getUserDetail(order.getUserId());
+                if (customer != null) {
+                    notification.setCustomerName(customer.getNickname() != null ? customer.getNickname() : customer.getUsername());
+                    notification.setCustomerMobile(customer.getMobile());
+                }
+                
+                // 设置订单相关信息
+                notification.setOrderTime(order.getOrderTime());
+                notification.setCustomerAddress(order.getReceiverAddress());
+                
+                notification.setContent(
+                    String.format("您有新的预约订单！客户：%s，服务：%s，时间：%s",
+                        customer != null ? (customer.getNickname() != null ? customer.getNickname() : customer.getUsername()) : "未知",
+                        thing.getTitle(),
+                        order.getOrderTime())
+                );
+                
+                // 保存通知
+                notificationService.createNotification(notification);
+            } catch (Exception e) {
+                logger.error("创建订单通知失败: " + e.getMessage(), e);
+                // 通知创建失败不影响订单创建
+            }
+        }
+        
         return new APIResponse(ResponeCode.SUCCESS, "创建成功");
     }
 
@@ -96,10 +160,53 @@ public class OrderController {
     @RequestMapping(value = "/cancelUserOrder", method = RequestMethod.POST)
     @Transactional
     public APIResponse cancelUserOrder(Long id) throws IOException {
+        // 先获取订单信息
+        List<Order> orderList = service.getOrderList();
+        Order existingOrder = null;
+        for (Order o : orderList) {
+            if (o.getId().equals(id)) {
+                existingOrder = o;
+                break;
+            }
+        }
+        
+        // 更新订单状态
         Order order = new Order();
         order.setId(id);
         order.setStatus("7"); // 7=取消
         service.updateOrder(order);
+        
+        // 如果订单关联了服务人员，发送取消通知
+        if (existingOrder != null && existingOrder.getServiceUserId() != null) {
+            try {
+                // 获取家政服务信息
+                Thing thing = thingService.getThingById(existingOrder.getThingId());
+                
+                OrderNotification notification = new OrderNotification();
+                notification.setOrderId(id);
+                notification.setServiceUserId(existingOrder.getServiceUserId());
+                notification.setCustomerUserId(Long.parseLong(existingOrder.getUserId()));
+                notification.setThingId(Long.parseLong(existingOrder.getThingId()));
+                notification.setNotificationType("订单取消");
+                
+                if (thing != null) {
+                    notification.setThingTitle(thing.getTitle());
+                    notification.setContent(
+                        String.format("订单已被取消。订单号：%d，服务：%s",
+                            id,
+                            thing.getTitle())
+                    );
+                } else {
+                    notification.setContent(String.format("订单已被取消。订单号：%d", id));
+                }
+                
+                notificationService.createNotification(notification);
+            } catch (Exception e) {
+                logger.error("创建取消通知失败: " + e.getMessage(), e);
+                // 通知创建失败不影响订单取消
+            }
+        }
+        
         return new APIResponse(ResponeCode.SUCCESS, "取消成功");
     }
     

@@ -42,7 +42,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         QueryWrapper<User> queryWrapper = new QueryWrapper();
         queryWrapper.eq("username", user.getUsername());
         queryWrapper.eq("password", user.getPassword());
-        queryWrapper.eq("role", "1");
+        // 修改：支持普通用户(1)和家政服务人员(4)登录
+        queryWrapper.in("role", "1", "4");
         return userMapper.selectOne(queryWrapper);
     }
 

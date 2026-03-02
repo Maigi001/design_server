@@ -2,9 +2,11 @@ package com.gk.study.controller;
 
 import com.gk.study.common.APIResponse;
 import com.gk.study.common.ResponeCode;
+import com.gk.study.entity.Thing;
 import com.gk.study.entity.User;
 import com.gk.study.permission.Access;
 import com.gk.study.permission.AccessLevel;
+import com.gk.study.service.ThingService;
 import com.gk.study.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,9 @@ public class UserController {
 
     @Autowired
     UserService userService;
+    
+    @Autowired
+    ThingService thingService;
 
     @Value("${File.uploadPath}")
     private String uploadPath;
@@ -77,11 +82,39 @@ public class UserController {
     // 普通用户注册
     @RequestMapping(value = "/userRegister", method = RequestMethod.POST)
     @Transactional
-    public APIResponse userRegister(User user) throws IOException {
+    public APIResponse userRegister(User user, Long thingId) throws IOException {
 
         if (!StringUtils.isEmpty(user.getUsername())
                 && !StringUtils.isEmpty(user.getPassword())
                 && !StringUtils.isEmpty(user.getRePassword())) {
+            
+            // 验证role参数
+            String role = user.getRole();
+            if (StringUtils.isEmpty(role)) {
+                return new APIResponse(ResponeCode.FAIL, "角色参数不能为空");
+            }
+            
+            // 只允许注册普通用户(1)和家政服务人员(4)
+            if (!role.equals("1") && !role.equals("4")) {
+                return new APIResponse(ResponeCode.FAIL, "无效的角色类型");
+            }
+            
+            // 如果是家政服务人员，必须提供thingId
+            if (role.equals("4") && thingId == null) {
+                return new APIResponse(ResponeCode.FAIL, "家政服务人员必须选择关联的服务");
+            }
+            
+            // 如果是家政服务人员，验证服务是否存在且未被关联
+            if (role.equals("4")) {
+                Thing thing = thingService.getThingById(String.valueOf(thingId));
+                if (thing == null) {
+                    return new APIResponse(ResponeCode.FAIL, "选择的服务不存在");
+                }
+                if (thing.getUserId() != null && !thing.getUserId().isEmpty() && !"0".equals(thing.getUserId())) {
+                    return new APIResponse(ResponeCode.FAIL, "该服务已被其他用户关联");
+                }
+            }
+            
             // 查重
             if(userService.getUserByUserName(user.getUsername()) != null) {
                 return new APIResponse(ResponeCode.FAIL, "用户名重复");
@@ -101,13 +134,27 @@ public class UserController {
             if(!StringUtils.isEmpty(avatar)) {
                 user.avatar = avatar;
             }
-            // 设置角色
-            user.setRole(String.valueOf(User.NormalUser));
+            // 设置角色（使用前端传递的role参数）
+            user.setRole(role);
             // 设置状态
             user.setStatus("0");
             user.setCreateTime(String.valueOf(System.currentTimeMillis()));
 
             userService.createUser(user);
+            
+            // 如果是家政服务人员，更新thing表的关联字段
+            if (role.equals("4") && thingId != null) {
+                Thing thing = new Thing();
+                thing.setId(thingId);
+                thing.setUserId(user.getId());
+                // 将String类型的userId转换为Long类型
+                if (user.getId() != null && !user.getId().isEmpty()) {
+                    thing.setServiceUserId(Long.parseLong(user.getId()));
+                }
+                thing.setServiceUsername(user.getUsername());
+                thingService.updateThing(thing);
+            }
+            
             return new APIResponse(ResponeCode.SUCCESS, "创建成功");
         }
         return new APIResponse(ResponeCode.FAIL, "创建失败");

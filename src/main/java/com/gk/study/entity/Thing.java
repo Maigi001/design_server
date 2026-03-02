@@ -68,6 +68,11 @@ public class Thing implements Serializable {
     
     @TableField
     public Long classificationId;
+    
+    @TableField
+    public Long serviceUserId; // 关联的家政服务人员ID
+    @TableField
+    public String serviceUsername; // 家政服务人员用户名
 
     @TableField(exist = false)
     public List<Long> tags; // 标签
