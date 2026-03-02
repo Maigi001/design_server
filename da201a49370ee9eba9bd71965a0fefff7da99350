@@ -1,0 +1,55 @@
+src/main/java/com/gk/study/service/impl/OrderNotificationServiceImpl.java
+  f7cfb9614912ef70 1-84
+src/main/java/com/gk/study/entity/Thing.java
+  f7cfb9614912ef70 71-75
+src/main/java/com/gk/study/controller/UserController.java
+  f7cfb9614912ef70 5,9,39-41,85,90-117,137-138,144-157
+注册接口role参数-后端实现说明.md
+  f7cfb9614912ef70 1-505
+src/main/java/com/gk/study/entity/ServiceRecord.java
+  f7cfb9614912ef70 1-46
+src/main/java/com/gk/study/mapper/ServiceRecordMapper.java
+  f7cfb9614912ef70 1-53
+src/main/java/com/gk/study/entity/Order.java
+  f7cfb9614912ef70 38-41
+create_notification_tables.sql
+  f7cfb9614912ef70 1-135
+家政服务人员角色-后端实现完成报告.md
+  f7cfb9614912ef70 1-184
+src/main/java/com/gk/study/mapper/OrderNotificationMapper.java
+  f7cfb9614912ef70 1-67
+src/main/java/com/gk/study/service/OrderNotificationService.java
+  f7cfb9614912ef70 1-46
+src/main/java/com/gk/study/controller/OrderNotificationController.java
+  f7cfb9614912ef70 1-109
+src/main/java/com/gk/study/controller/ThingController.java
+  f7cfb9614912ef70 132-150
+src/main/java/com/gk/study/entity/OrderNotification.java
+  f7cfb9614912ef70 1-61
+src/main/java/com/gk/study/service/impl/UserServiceImpl.java
+  f7cfb9614912ef70 45-46
+src/main/java/com/gk/study/controller/OrderController.java
+  f7cfb9614912ef70 6-8,11,13-14,23,35-43,62,64-110,163-173,178-209
+家政服务人员角色-后端实现说明.md
+  f7cfb9614912ef70 1-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "da201a49370ee9eba9bd71965a0fefff7da99350",
+  "prompts": {
+    "f7cfb9614912ef70": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "z5EbVeS-eWSK",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 1882,
+      "total_deletions": 27,
+      "accepted_lines": 1860,
+      "overriden_lines": 0
+    }
+  }
+}
