@@ -33,8 +33,57 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     OrderTimeoutLogMapper timeoutLogMapper;
 
     @Override
+    @Transactional
     public List<Order> getOrderList() {
-        return mapper.getList();
+        List<Order> orders = mapper.getList();
+        
+        // 检查并自动更新超时订单状态
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        Date now = new Date();
+        String nowStr = sdf.format(now);
+        
+        for (Order order : orders) {
+            if ("1".equals(order.getStatus()) && order.getExpireTime() != null) {
+                try {
+                    Date expireTime = sdf.parse(order.getExpireTime());
+                    if (now.after(expireTime)) {
+                        // 订单已超时，自动更新状态为超时取消
+                        order.setStatus("4");
+                        order.setCancelTime(nowStr);
+                        order.setCancelType("timeout");
+                        order.setCancelReason("订单超时未支付，系统自动取消");
+                        
+                        // 更新数据库
+                        mapper.updateById(order);
+                        
+                        // 记录超时日志
+                        OrderTimeoutLog log = new OrderTimeoutLog();
+                        log.setOrderId(order.getId());
+                        log.setOrderNumber(order.getOrderNumber());
+                        log.setUserId(order.getUserId());
+                        log.setThingId(order.getThingId());
+                        log.setCreateTime(order.getCreateTime());
+                        log.setExpireTime(order.getExpireTime());
+                        log.setCancelTime(nowStr);
+                        
+                        // 计算超时分钟数
+                        long timeoutMillis = now.getTime() - expireTime.getTime();
+                        int timeoutMinutes = (int) (timeoutMillis / 1000 / 60);
+                        log.setTimeoutMinutes(timeoutMinutes);
+                        log.setRemark("查询时自动取消超时订单");
+                        
+                        timeoutLogMapper.insert(log);
+                        
+                        logger.info("查询时发现超时订单并自动取消 - 订单ID: {}, 订单号: {}, 超时{}分钟", 
+                            order.getId(), order.getOrderNumber(), timeoutMinutes);
+                    }
+                } catch (ParseException e) {
+                    logger.error("解析过期时间失败: {}", e.getMessage());
+                }
+            }
+        }
+        
+        return orders;
     }
 
     @Override
@@ -69,8 +118,57 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
+    @Transactional
     public List<Order> getUserOrderList(String userId, String status) {
-        return mapper.getUserOrderList(userId, status);
+        List<Order> orders = mapper.getUserOrderList(userId, status);
+        
+        // 检查并自动更新超时订单状态
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        Date now = new Date();
+        String nowStr = sdf.format(now);
+        
+        for (Order order : orders) {
+            if ("1".equals(order.getStatus()) && order.getExpireTime() != null) {
+                try {
+                    Date expireTime = sdf.parse(order.getExpireTime());
+                    if (now.after(expireTime)) {
+                        // 订单已超时，自动更新状态为超时取消
+                        order.setStatus("4");
+                        order.setCancelTime(nowStr);
+                        order.setCancelType("timeout");
+                        order.setCancelReason("订单超时未支付，系统自动取消");
+                        
+                        // 更新数据库
+                        mapper.updateById(order);
+                        
+                        // 记录超时日志
+                        OrderTimeoutLog log = new OrderTimeoutLog();
+                        log.setOrderId(order.getId());
+                        log.setOrderNumber(order.getOrderNumber());
+                        log.setUserId(order.getUserId());
+                        log.setThingId(order.getThingId());
+                        log.setCreateTime(order.getCreateTime());
+                        log.setExpireTime(order.getExpireTime());
+                        log.setCancelTime(nowStr);
+                        
+                        // 计算超时分钟数
+                        long timeoutMillis = now.getTime() - expireTime.getTime();
+                        int timeoutMinutes = (int) (timeoutMillis / 1000 / 60);
+                        log.setTimeoutMinutes(timeoutMinutes);
+                        log.setRemark("查询时自动取消超时订单");
+                        
+                        timeoutLogMapper.insert(log);
+                        
+                        logger.info("查询时发现超时订单并自动取消 - 订单ID: {}, 订单号: {}, 超时{}分钟", 
+                            order.getId(), order.getOrderNumber(), timeoutMinutes);
+                    }
+                } catch (ParseException e) {
+                    logger.error("解析过期时间失败: {}", e.getMessage());
+                }
+            }
+        }
+        
+        return orders;
     }
     
     /**
@@ -349,46 +447,59 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * 根据订单类型查询订单列表
      */
     @Override
+    @Transactional
     public List<Order> getOrderListByType(String keyword, String status, String orderType, String startTime, String endTime) {
-        QueryWrapper<Order> queryWrapper = new QueryWrapper<>();
-        
-        // 根据订单类型筛选
-        if ("abnormal".equals(orderType)) {
-            // 异常订单：status=3或4
-            queryWrapper.in("status", "3", "4");
-        } else if ("normal".equals(orderType)) {
-            // 正常订单：status=1或2
-            queryWrapper.in("status", "1", "2");
-        }
-        
-        // 根据状态筛选
-        if (status != null && !status.isEmpty()) {
-            queryWrapper.eq("status", status);
-        }
-        
-        // 时间范围筛选
-        if (startTime != null && !startTime.isEmpty()) {
-            queryWrapper.ge("create_time", startTime);
-        }
-        if (endTime != null && !endTime.isEmpty()) {
-            queryWrapper.le("create_time", endTime);
-        }
-        
-        queryWrapper.orderByDesc("create_time");
-        
-        List<Order> orders = mapper.selectList(queryWrapper);
+        // 使用自定义SQL查询，包含关联查询
+        List<Order> orders = mapper.getListByType(keyword, status, orderType, startTime, endTime);
         
         // 计算剩余时间（仅对待支付订单）
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         Date now = new Date();
+        String nowStr = sdf.format(now);
         
         for (Order order : orders) {
             if ("1".equals(order.getStatus()) && order.getExpireTime() != null) {
                 try {
                     Date expireTime = sdf.parse(order.getExpireTime());
                     long remaining = expireTime.getTime() - now.getTime();
-                    order.setRemainingTime(remaining > 0 ? remaining : 0L);
-                    order.setIsTimeout(remaining <= 0);
+                    
+                    if (remaining <= 0) {
+                        // 订单已超时，自动更新状态为超时取消
+                        order.setStatus("4");
+                        order.setCancelTime(nowStr);
+                        order.setCancelType("timeout");
+                        order.setCancelReason("订单超时未支付，系统自动取消");
+                        
+                        // 更新数据库
+                        mapper.updateById(order);
+                        
+                        // 记录超时日志
+                        OrderTimeoutLog log = new OrderTimeoutLog();
+                        log.setOrderId(order.getId());
+                        log.setOrderNumber(order.getOrderNumber());
+                        log.setUserId(order.getUserId());
+                        log.setThingId(order.getThingId());
+                        log.setCreateTime(order.getCreateTime());
+                        log.setExpireTime(order.getExpireTime());
+                        log.setCancelTime(nowStr);
+                        
+                        // 计算超时分钟数
+                        long timeoutMillis = now.getTime() - expireTime.getTime();
+                        int timeoutMinutes = (int) (timeoutMillis / 1000 / 60);
+                        log.setTimeoutMinutes(timeoutMinutes);
+                        log.setRemark("查询时自动取消超时订单");
+                        
+                        timeoutLogMapper.insert(log);
+                        
+                        logger.info("查询时发现超时订单并自动取消 - 订单ID: {}, 订单号: {}, 超时{}分钟", 
+                            order.getId(), order.getOrderNumber(), timeoutMinutes);
+                        
+                        order.setRemainingTime(0L);
+                        order.setIsTimeout(true);
+                    } else {
+                        order.setRemainingTime(remaining);
+                        order.setIsTimeout(false);
+                    }
                 } catch (ParseException e) {
                     logger.error("解析过期时间失败: {}", e.getMessage());
                     order.setRemainingTime(0L);
@@ -404,6 +515,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
      * 获取订单详情（包含超时信息）
      */
     @Override
+    @Transactional
     public Order getOrderDetail(Long id) {
         Order order = mapper.selectById(id);
         if (order == null) {
@@ -412,14 +524,51 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         Date now = new Date();
+        String nowStr = sdf.format(now);
         
-        // 如果是待支付订单，计算剩余时间
+        // 如果是待支付订单，检查是否超时并自动更新状态
         if ("1".equals(order.getStatus()) && order.getExpireTime() != null) {
             try {
                 Date expireTime = sdf.parse(order.getExpireTime());
                 long remaining = expireTime.getTime() - now.getTime();
-                order.setRemainingTime(remaining > 0 ? remaining : 0L);
-                order.setIsTimeout(remaining <= 0);
+                
+                if (remaining <= 0) {
+                    // 订单已超时，自动更新状态为超时取消
+                    order.setStatus("4");
+                    order.setCancelTime(nowStr);
+                    order.setCancelType("timeout");
+                    order.setCancelReason("订单超时未支付，系统自动取消");
+                    
+                    // 更新数据库
+                    mapper.updateById(order);
+                    
+                    // 记录超时日志
+                    OrderTimeoutLog log = new OrderTimeoutLog();
+                    log.setOrderId(order.getId());
+                    log.setOrderNumber(order.getOrderNumber());
+                    log.setUserId(order.getUserId());
+                    log.setThingId(order.getThingId());
+                    log.setCreateTime(order.getCreateTime());
+                    log.setExpireTime(order.getExpireTime());
+                    log.setCancelTime(nowStr);
+                    
+                    // 计算超时分钟数
+                    long timeoutMillis = now.getTime() - expireTime.getTime();
+                    int timeoutMinutes = (int) (timeoutMillis / 1000 / 60);
+                    log.setTimeoutMinutes(timeoutMinutes);
+                    log.setRemark("查询订单详情时自动取消超时订单");
+                    
+                    timeoutLogMapper.insert(log);
+                    
+                    logger.info("查询订单详情时发现超时订单并自动取消 - 订单ID: {}, 订单号: {}, 超时{}分钟", 
+                        order.getId(), order.getOrderNumber(), timeoutMinutes);
+                    
+                    order.setRemainingTime(0L);
+                    order.setIsTimeout(true);
+                } else {
+                    order.setRemainingTime(remaining);
+                    order.setIsTimeout(false);
+                }
             } catch (ParseException e) {
                 logger.error("解析过期时间失败: {}", e.getMessage());
                 order.setRemainingTime(0L);
