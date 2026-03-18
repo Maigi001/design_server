@@ -1,0 +1,69 @@
+src/main/java/com/gk/study/controller/OrderController.java
+  1ed7858d7a068b7c 46-56
+src/main/java/com/gk/study/mapper/OrderMapper.java
+  1ed7858d7a068b7c 17-23
+src/main/resources/mapper/OrderMapper.xml
+  1ed7858d7a068b7c 52-63
+src/main/java/com/gk/study/service/impl/ThingServiceImpl.java
+  6a976006978b2b63 231,233-246
+src/main/java/com/gk/study/service/impl/OrderServiceImpl.java
+  1ed7858d7a068b7c 37-88
+src/main/java/com/gk/study/service/impl/LevelApplicationServiceImpl.java
+  6a976006978b2b63 4,7,34-36,124,128-137
+src/main/java/com/gk/study/entity/Order.java
+  9e1587ed4814d67f 52-55
+src/main/java/com/gk/study/service/ThingService.java
+  6a976006978b2b63 23
+src/main/java/com/gk/study/service/OrderService.java
+  1ed7858d7a068b7c 10-17
+src/main/java/com/gk/study/controller/ThingController.java
+  6a976006978b2b63 17,117-118
+src/main/java/com/gk/study/entity/LevelApplication.java
+  6a976006978b2b63 57-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "bfb20f1cde7f9b029b7c958f7c440fa0e8074332",
+  "prompts": {
+    "1ed7858d7a068b7c": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "8OnmJ9DgCAQ7",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 311,
+      "total_deletions": 11,
+      "accepted_lines": 302,
+      "overriden_lines": 0
+    },
+    "6a976006978b2b63": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "tVdo29X5BhDx",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 51,
+      "total_deletions": 16,
+      "accepted_lines": 41,
+      "overriden_lines": 0
+    },
+    "9e1587ed4814d67f": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "pFV3tNHkwEZ6",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 26,
+      "total_deletions": 4,
+      "accepted_lines": 22,
+      "overriden_lines": 0
+    }
+  }
+}
