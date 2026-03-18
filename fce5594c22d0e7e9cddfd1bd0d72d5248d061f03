@@ -1,0 +1,27 @@
+src/main/resources/mapper/OrderMapper.xml
+  7143d8f3bde644de 28-51
+src/main/java/com/gk/study/service/impl/OrderServiceImpl.java
+  7143d8f3bde644de 36,38-86,121,123-171,450,452-453,458,465-496,498-502,518,527,529,534-571
+src/main/java/com/gk/study/mapper/OrderMapper.java
+  7143d8f3bde644de 15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "fce5594c22d0e7e9cddfd1bd0d72d5248d061f03",
+  "prompts": {
+    "7143d8f3bde644de": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "WwhVUA5z3zMW",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 209,
+      "total_deletions": 34,
+      "accepted_lines": 208,
+      "overriden_lines": 0
+    }
+  }
+}
