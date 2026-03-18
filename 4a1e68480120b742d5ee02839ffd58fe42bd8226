@@ -1,0 +1,79 @@
+src/main/java/com/gk/study/service/impl/OrderServiceImpl.java
+  e9093314a0a40be2 6,10,12-13,18,20,24-25,31-33,43-45,48-56,222-397,399-444
+src/main/java/com/gk/study/service/OrderService.java
+  e9093314a0a40be2 36-61
+src/main/java/com/gk/study/controller/OrderController.java
+  7143d8f3bde644de 169-173
+  e9093314a0a40be2 154-161,174,185-195,198,201-217,281-344
+src/main/java/com/gk/study/entity/Order.java
+  e9093314a0a40be2 42-51,61-64
+src/main/java/com/gk/study/entity/OrderTimeoutLog.java
+  e9093314a0a40be2 1-46
+src/main/java/com/gk/study/controller/OrderNotificationController.java
+  5ce18411325c50e4 28
+src/main/java/com/gk/study/MySpringApplication.java
+  e9093314a0a40be2 6,14
+src/main/java/com/gk/study/task/OrderTimeoutCheckTask.java
+  e9093314a0a40be2 1-24,27,30-46
+src/main/java/com/gk/study/mapper/OrderTimeoutLogMapper.java
+  e9093314a0a40be2 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "4a1e68480120b742d5ee02839ffd58fe42bd8226",
+  "prompts": {
+    "5ce18411325c50e4": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "Rupd1eH1xM62",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 119,
+      "total_deletions": 118,
+      "accepted_lines": 15,
+      "overriden_lines": 0
+    },
+    "7143d8f3bde644de": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "WwhVUA5z3zMW",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 5,
+      "total_deletions": 2,
+      "accepted_lines": 5,
+      "overriden_lines": 0
+    },
+    "c7a59aa097de29d8": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "n6Jt4COcNeAC",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 714,
+      "total_deletions": 0,
+      "accepted_lines": 714,
+      "overriden_lines": 0
+    },
+    "e9093314a0a40be2": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "joKzxx9wp4yW",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 1100,
+      "total_deletions": 7,
+      "accepted_lines": 1098,
+      "overriden_lines": 2
+    }
+  }
+}
