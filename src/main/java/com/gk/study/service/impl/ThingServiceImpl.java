@@ -228,9 +228,22 @@ public class ThingServiceImpl extends ServiceImpl<ThingMapper, Thing> implements
     }
 
     @Override
-    public List<Thing> getUserThing(String userId) {
+    public List<Thing> getUserThing(String serviceUserId) {
         QueryWrapper<Thing> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("user_id", userId);
+        // 如果serviceUserId为空或空字符串,返回空列表
+        if (serviceUserId == null || serviceUserId.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        // 将String类型的serviceUserId转换为Long类型进行查询
+        try {
+            Long userIdLong = Long.parseLong(serviceUserId);
+            queryWrapper.eq("service_user_id", userIdLong);
+        } catch (NumberFormatException e) {
+            // 如果转换失败,返回空列表
+            return new ArrayList<>();
+        }
+        
         return mapper.selectList(queryWrapper);
     }
 

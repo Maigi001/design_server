@@ -1,8 +1,10 @@
 package com.gk.study.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.gk.study.entity.Classification;
 import com.gk.study.entity.LevelApplication;
 import com.gk.study.entity.Thing;
+import com.gk.study.mapper.ClassificationMapper;
 import com.gk.study.mapper.CommentMapper;
 import com.gk.study.mapper.LevelApplicationMapper;
 import com.gk.study.mapper.ThingMapper;
@@ -28,6 +30,9 @@ public class LevelApplicationServiceImpl implements LevelApplicationService {
 
     @Autowired
     private CommentMapper commentMapper;
+
+    @Autowired
+    private ClassificationMapper classificationMapper;
 
     @Override
     public List<LevelApplication> getList() {
@@ -116,11 +121,21 @@ public class LevelApplicationServiceImpl implements LevelApplicationService {
             stats.setGoodRating("0%");
         }
 
-        // 获取当前等级
-        Thing thing = thingMapper.selectById(thingId);
-        if (thing != null) {
-            stats.setCurrentLevel(thing.getLevel() != null ? thing.getLevel() : "初级");
-        }
+        // 获取家政服务信息（包括当前等级、user_id、mobile、分类标题）
+            Thing thing = thingMapper.selectById(thingId);
+            if (thing != null) {
+                stats.setCurrentLevel(thing.getLevel() != null ? thing.getLevel() : "初级");
+                stats.setUserId(thing.getUserId());
+                stats.setMobile(thing.getMobile());
+                
+                // 根据classificationId获取分类标题
+                if (thing.getClassificationId() != null) {
+                    Classification classification = classificationMapper.selectById(thing.getClassificationId());
+                    if (classification != null) {
+                        stats.setClassificationTitle(classification.getTitle());
+                    }
+                }
+            }
 
         return stats;
     }

@@ -7,6 +7,14 @@ import java.util.List;
 
 public interface OrderService {
     List<Order> getOrderList();
+    
+    /**
+     * 家政服务人员根据状态查询订单列表
+     * @param status 订单状态：1-待服务，3-已完成
+     * @return 订单列表
+     */
+    List<Order> getServiceUserOrderList(String status);
+    
     void createOrder(Order order);
     void deleteOrder(String id);
 

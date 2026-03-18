@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -113,8 +114,8 @@ public class ThingController {
     }
 
     @RequestMapping(value = "/listUserThing", method = RequestMethod.GET)
-    public APIResponse listUserThing(String userId){
-        List<Thing> list =  service.getUserThing(userId);
+    public APIResponse listUserThing(@RequestParam(value = "service_user_id", required = false) String serviceUserId){
+        List<Thing> list =  service.getUserThing(serviceUserId);
 
         return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
     }

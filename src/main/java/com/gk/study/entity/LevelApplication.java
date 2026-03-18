@@ -54,6 +54,12 @@ public class LevelApplication implements Serializable {
     public String username; // 申请人姓名
     
     @TableField(exist = false)
+    public String mobile; // 联系电话
+    
+    @TableField(exist = false)
+    public String classificationTitle; // 分类标题
+    
+    @TableField(exist = false)
     public String avgRating; // 平均评分
     
     @TableField(exist = false)

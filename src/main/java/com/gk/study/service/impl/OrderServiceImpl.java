@@ -34,6 +34,60 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
     @Override
     @Transactional
+    public List<Order> getServiceUserOrderList(String status) {
+        List<Order> orders = mapper.getServiceUserOrderList(status);
+        
+        // 检查并自动更新超时订单状态
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        Date now = new Date();
+        String nowStr = sdf.format(now);
+        
+        for (Order order : orders) {
+            if ("1".equals(order.getStatus()) && order.getExpireTime() != null) {
+                try {
+                    Date expireTime = sdf.parse(order.getExpireTime());
+                    if (now.after(expireTime)) {
+                        // 订单已超时，自动更新状态为超时取消
+                        order.setStatus("4");
+                        order.setCancelTime(nowStr);
+                        order.setCancelType("timeout");
+                        order.setCancelReason("订单超时未支付，系统自动取消");
+                        
+                        // 更新数据库
+                        mapper.updateById(order);
+                        
+                        // 记录超时日志
+                        OrderTimeoutLog log = new OrderTimeoutLog();
+                        log.setOrderId(order.getId());
+                        log.setOrderNumber(order.getOrderNumber());
+                        log.setUserId(order.getUserId());
+                        log.setThingId(order.getThingId());
+                        log.setCreateTime(order.getCreateTime());
+                        log.setExpireTime(order.getExpireTime());
+                        log.setCancelTime(nowStr);
+                        
+                        // 计算超时分钟数
+                        long timeoutMillis = now.getTime() - expireTime.getTime();
+                        int timeoutMinutes = (int) (timeoutMillis / 1000 / 60);
+                        log.setTimeoutMinutes(timeoutMinutes);
+                        log.setRemark("查询时自动取消超时订单");
+                        
+                        timeoutLogMapper.insert(log);
+                        
+                        logger.info("查询时发现超时订单并自动取消 - 订单ID: {}, 订单号: {}, 超时{}分钟", 
+                            order.getId(), order.getOrderNumber(), timeoutMinutes);
+                    }
+                } catch (ParseException e) {
+                    logger.error("解析过期时间失败: {}", e.getMessage());
+                }
+            }
+        }
+        
+        return orders;
+    }
+    
+    @Override
+    @Transactional
     public List<Order> getOrderList() {
         List<Order> orders = mapper.getList();
         

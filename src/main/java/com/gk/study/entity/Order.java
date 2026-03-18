@@ -49,6 +49,10 @@ public class Order implements Serializable {
     public String cancelReason; // 取消原因
     @TableField
     public String expireTime; // 过期时间(创建时间+30分钟)
+    @TableField
+    public String appointmentTime; // 上门时间
+    @TableField
+    public String amount; // 订单金额
 
     @TableField(exist = false)
     public String username; // 用户名

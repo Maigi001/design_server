@@ -43,8 +43,17 @@ public class OrderController {
     private OrderNotificationService notificationService;
 
     @RequestMapping(value = "/list", method = RequestMethod.GET)
-    public APIResponse list(){
-        List<Order> list =  service.getOrderList();
+    public APIResponse list(String status, String serviceUser){
+        List<Order> list;
+        
+        // 判断是否为家政服务人员查询
+        if ("true".equals(serviceUser)) {
+            // 家政服务人员查询：根据status筛选订单
+            list = service.getServiceUserOrderList(status);
+        } else {
+            // 普通管理员查询：获取所有订单
+            list = service.getOrderList();
+        }
 
         return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
     }
