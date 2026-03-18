@@ -151,7 +151,14 @@ public class OrderController {
     public APIResponse cancelOrder(Long id) throws IOException {
         Order order = new Order();
         order.setId(id);
-        order.setStatus("7"); // 7=取消
+        order.setStatus("3"); // 3=手动取消
+        order.setCancelType("manual");
+        order.setCancelReason("管理员手动取消订单");
+        
+        // 设置取消时间
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        order.setCancelTime(sdf.format(new java.util.Date()));
+        
         service.updateOrder(order);
         return new APIResponse(ResponeCode.SUCCESS, "取消成功");
     }
@@ -159,7 +166,12 @@ public class OrderController {
     @Access(level = AccessLevel.LOGIN)
     @RequestMapping(value = "/cancelUserOrder", method = RequestMethod.POST)
     @Transactional
-    public APIResponse cancelUserOrder(Long id) throws IOException {
+    public APIResponse cancelUserOrder(String userId, Long orderId, String status) throws IOException {
+        logger.info("开始取消订单，用户ID: {}, 订单ID: {}, 状态: {}", userId, orderId, status);
+        
+        // 使用orderId作为订单ID
+        Long id = orderId;
+        
         // 先获取订单信息
         List<Order> orderList = service.getOrderList();
         Order existingOrder = null;
@@ -170,11 +182,39 @@ public class OrderController {
             }
         }
         
-        // 更新订单状态
+        if (existingOrder == null) {
+            logger.error("订单不存在，订单ID: {}", id);
+            return new APIResponse(ResponeCode.FAIL, "订单不存在");
+        }
+        
+        logger.info("找到订单，当前状态: {}", existingOrder.getStatus());
+        
+        // 检查订单状态是否允许取消
+        if ("3".equals(existingOrder.getStatus()) || "4".equals(existingOrder.getStatus())) {
+            logger.warn("订单已取消，无需重复操作，订单ID: {}", id);
+            return new APIResponse(ResponeCode.FAIL, "订单已取消");
+        }
+        
+        // 更新订单状态为手动取消
         Order order = new Order();
         order.setId(id);
-        order.setStatus("7"); // 7=取消
-        service.updateOrder(order);
+        order.setStatus("3"); // 3=手动取消
+        order.setCancelType("manual");
+        order.setCancelReason("用户手动取消订单");
+        
+        // 设置取消时间
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        order.setCancelTime(sdf.format(new java.util.Date()));
+        
+        logger.info("准备更新订单状态，订单ID: {}, 新状态: 3", id);
+        
+        try {
+            service.updateOrder(order);
+            logger.info("订单状态更新成功，订单ID: {}", id);
+        } catch (Exception e) {
+            logger.error("订单状态更新失败，订单ID: {}, 错误: {}", id, e.getMessage(), e);
+            throw e;
+        }
         
         // 如果订单关联了服务人员，发送取消通知
         if (existingOrder != null && existingOrder.getServiceUserId() != null) {
@@ -236,6 +276,72 @@ public class OrderController {
         } catch (Exception e) {
             logger.error("订单操作失败: " + e.getMessage(), e);
             return new APIResponse(ResponeCode.FAIL, e.getMessage());
+        }
+    }
+    
+    /**
+     * 异常订单统计接口
+     */
+    @Access(level = AccessLevel.ADMIN)
+    @RequestMapping(value = "/abnormalStatistics", method = RequestMethod.GET)
+    public APIResponse getAbnormalStatistics() {
+        try {
+            java.util.Map<String, Object> statistics = service.getAbnormalStatistics();
+            return new APIResponse(ResponeCode.SUCCESS, "查询成功", statistics);
+        } catch (Exception e) {
+            logger.error("获取异常订单统计失败: " + e.getMessage(), e);
+            return new APIResponse(ResponeCode.FAIL, "获取统计数据失败");
+        }
+    }
+    
+    /**
+     * 手动触发订单超时检查
+     */
+    @Access(level = AccessLevel.ADMIN)
+    @RequestMapping(value = "/checkTimeout", method = RequestMethod.POST)
+    public APIResponse checkTimeout() {
+        try {
+            int canceledCount = service.checkAndCancelTimeoutOrders();
+            
+            java.util.Map<String, Object> result = new java.util.HashMap<>();
+            result.put("canceledCount", canceledCount);
+            result.put("message", "检查完成，共取消" + canceledCount + "个超时订单");
+            
+            return new APIResponse(ResponeCode.SUCCESS, "检查完成", result);
+        } catch (Exception e) {
+            logger.error("订单超时检查失败: " + e.getMessage(), e);
+            return new APIResponse(ResponeCode.FAIL, "检查失败: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * 获取订单详情（包含超时信息）
+     */
+    @RequestMapping(value = "/detail", method = RequestMethod.GET)
+    public APIResponse getOrderDetail(Long id) {
+        try {
+            Order order = service.getOrderDetail(id);
+            if (order == null) {
+                return new APIResponse(ResponeCode.FAIL, "订单不存在");
+            }
+            return new APIResponse(ResponeCode.SUCCESS, "查询成功", order);
+        } catch (Exception e) {
+            logger.error("获取订单详情失败: " + e.getMessage(), e);
+            return new APIResponse(ResponeCode.FAIL, "查询失败");
+        }
+    }
+    
+    /**
+     * 根据订单类型查询订单列表（扩展）
+     */
+    @RequestMapping(value = "/listByType", method = RequestMethod.GET)
+    public APIResponse listByType(String keyword, String status, String orderType, String startTime, String endTime) {
+        try {
+            List<Order> list = service.getOrderListByType(keyword, status, orderType, startTime, endTime);
+            return new APIResponse(ResponeCode.SUCCESS, "查询成功", list);
+        } catch (Exception e) {
+            logger.error("查询订单列表失败: " + e.getMessage(), e);
+            return new APIResponse(ResponeCode.FAIL, "查询失败");
         }
     }
 

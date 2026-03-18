@@ -25,6 +25,7 @@ public class OrderNotificationController {
 
     /**
      * 获取家政人员的通知列表
+     * @param serviceUserId 家政人员ID（必填）
      */
     @GetMapping("/list")
     public APIResponse list(@RequestParam Long serviceUserId) {

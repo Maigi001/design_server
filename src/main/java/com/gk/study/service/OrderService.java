@@ -33,4 +33,30 @@ public interface OrderService {
      * 取消订单并恢复服务状态(支持自定义订单状态)
      */
     void cancelOrderAndRestoreServiceWithStatus(String userId, String thingId, String status);
+    
+    /**
+     * 检查并取消超时订单
+     * @return 取消的订单数量
+     */
+    int checkAndCancelTimeoutOrders();
+    
+    /**
+     * 获取异常订单统计数据
+     */
+    java.util.Map<String, Object> getAbnormalStatistics();
+    
+    /**
+     * 根据订单类型查询订单列表
+     * @param keyword 关键词
+     * @param status 订单状态
+     * @param orderType 订单类型: normal-正常订单, abnormal-异常订单
+     * @param startTime 开始时间
+     * @param endTime 结束时间
+     */
+    List<Order> getOrderListByType(String keyword, String status, String orderType, String startTime, String endTime);
+    
+    /**
+     * 获取订单详情(包含超时信息)
+     */
+    Order getOrderDetail(Long id);
 }
