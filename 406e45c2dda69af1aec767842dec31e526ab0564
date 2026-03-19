@@ -1,0 +1,23 @@
+src/main/java/com/gk/study/controller/OrderNotificationController.java
+  bc713db1402a71d4 59,61-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "406e45c2dda69af1aec767842dec31e526ab0564",
+  "prompts": {
+    "bc713db1402a71d4": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "cWTNW6L5VHhh",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 113,
+      "total_deletions": 110,
+      "accepted_lines": 16,
+      "overriden_lines": 0
+    }
+  }
+}
