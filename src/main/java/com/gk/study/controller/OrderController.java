@@ -101,6 +101,15 @@ public class OrderController {
                 // 设置订单相关信息
                 notification.setOrderTime(order.getOrderTime());
                 notification.setCustomerAddress(order.getReceiverAddress());
+                notification.setAppointmentTime(order.getAppointmentTime()); // 上门时间
+                notification.setRemark(order.getRemark()); // 订单备注
+                
+                // 如果客户信息中没有手机号，使用订单中的收货人手机号
+                if (customer != null && customer.getMobile() != null) {
+                    notification.setCustomerMobile(customer.getMobile());
+                } else {
+                    notification.setCustomerMobile(order.getReceiverPhone());
+                }
                 
                 notification.setContent(
                     String.format("您有新的预约订单！客户：%s，服务：%s，时间：%s",
@@ -132,24 +141,70 @@ public class OrderController {
         return new APIResponse(ResponeCode.SUCCESS, "删除成功");
     }
 
+    /**
+     * 更新订单接口
+     * 支持两种调用方式：
+     * 1. 直接更新订单状态：传递id和status参数
+     *    订单状态说明：
+     *    - 1: 待支付
+     *    - 2: 已支付
+     *    - 3: 手动取消
+     *    - 4: 超时取消
+     *    - 5: 已完成（服务完成）
+     * 2. 支付或取消订单（关联服务状态）：传递userId、id、count、serviceStatus参数
+     */
     @RequestMapping(value = "/update", method = RequestMethod.POST)
     @Transactional
-    public APIResponse update(String userId, String id, String count, String serviceStatus) throws IOException {
+    public APIResponse update(String userId, Long id, String count, String status, String serviceStatus) throws IOException {
         try {
-            // 根据serviceStatus判断是支付还是取消
-            if ("1".equals(serviceStatus)) {
-                // 支付成功,创建已支付订单并更新服务状态为服务中
-                service.createPaidOrder(userId, id, count);
-                return new APIResponse(ResponeCode.SUCCESS, "支付成功");
-            } else if ("0".equals(serviceStatus)) {
-                // 取消订单,恢复服务状态为空闲
-                service.cancelOrderAndRestoreService(userId, id);
-                return new APIResponse(ResponeCode.SUCCESS, "取消成功");
+            // 方式1：如果传了status参数，说明是直接更新订单状态
+            if (status != null && id != null) {
+                Order order = new Order();
+                order.setId(id);
+                order.setStatus(status);
+                
+                // 如果是手动取消操作（status=3），设置取消相关信息
+                if ("3".equals(status)) {
+                    order.setCancelType("manual");
+                    order.setCancelReason("管理员手动取消订单");
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                    order.setCancelTime(sdf.format(new java.util.Date()));
+                }
+                // 如果是订单完成操作（status=5），可以记录完成时间
+                else if ("5".equals(status)) {
+                    order.setRemark("订单已完成");
+                }
+                
+                service.updateOrder(order);
+                
+                // 根据状态返回不同的提示信息
+                String message = "更新成功";
+                if ("3".equals(status)) {
+                    message = "订单已取消";
+                } else if ("5".equals(status)) {
+                    message = "订单已完成";
+                }
+                
+                return new APIResponse(ResponeCode.SUCCESS, message);
+            }
+            // 方式2：如果传了serviceStatus参数，说明是支付或取消订单（关联服务状态）
+            else if (serviceStatus != null) {
+                if ("1".equals(serviceStatus)) {
+                    // 支付成功,创建已支付订单并更新服务状态为服务中
+                    service.createPaidOrder(userId, id.toString(), count);
+                    return new APIResponse(ResponeCode.SUCCESS, "支付成功");
+                } else if ("0".equals(serviceStatus)) {
+                    // 取消订单,恢复服务状态为空闲
+                    service.cancelOrderAndRestoreService(userId, id.toString());
+                    return new APIResponse(ResponeCode.SUCCESS, "取消成功");
+                } else {
+                    return new APIResponse(ResponeCode.FAIL, "无效的服务状态参数");
+                }
             } else {
-                return new APIResponse(ResponeCode.FAIL, "无效的服务状态参数");
+                return new APIResponse(ResponeCode.FAIL, "缺少必要参数：需要传递status或serviceStatus参数");
             }
         } catch (Exception e) {
-            logger.error("订单操作失败: " + e.getMessage());
+            logger.error("订单操作失败: " + e.getMessage(), e);
             return new APIResponse(ResponeCode.FAIL, e.getMessage());
         }
     }
@@ -237,6 +292,14 @@ public class OrderController {
                 notification.setCustomerUserId(Long.parseLong(existingOrder.getUserId()));
                 notification.setThingId(Long.parseLong(existingOrder.getThingId()));
                 notification.setNotificationType("订单取消");
+                
+                // 同步订单信息到通知
+                notification.setOrderTime(existingOrder.getOrderTime());
+                notification.setCustomerAddress(existingOrder.getReceiverAddress());
+                notification.setAppointmentTime(existingOrder.getAppointmentTime()); // 上门时间
+                notification.setRemark(existingOrder.getRemark()); // 订单备注
+                notification.setCustomerName(existingOrder.getReceiverName());
+                notification.setCustomerMobile(existingOrder.getReceiverPhone());
                 
                 if (thing != null) {
                     notification.setThingTitle(thing.getTitle());

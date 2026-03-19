@@ -17,10 +17,10 @@ public interface OrderNotificationMapper extends BaseMapper<OrderNotification> {
      */
     @Insert("INSERT INTO b_order_notification(order_id, service_user_id, customer_user_id, " +
             "thing_id, thing_title, notification_type, status, content, create_time, " +
-            "order_time, customer_name, customer_mobile, customer_address) " +
+            "order_time, customer_name, customer_mobile, customer_address, appointment_time, remark) " +
             "VALUES(#{orderId}, #{serviceUserId}, #{customerUserId}, #{thingId}, #{thingTitle}, " +
             "#{notificationType}, #{status}, #{content}, #{createTime}, #{orderTime}, " +
-            "#{customerName}, #{customerMobile}, #{customerAddress})")
+            "#{customerName}, #{customerMobile}, #{customerAddress}, #{appointmentTime}, #{remark})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(OrderNotification notification);
 

@@ -58,4 +58,10 @@ public class OrderNotification implements Serializable {
     
     @TableField
     private String customerAddress; // 服务地址
+    
+    @TableField
+    private String appointmentTime; // 上门时间
+    
+    @TableField
+    private String remark; // 订单备注
 }
