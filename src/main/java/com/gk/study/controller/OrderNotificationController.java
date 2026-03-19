@@ -56,8 +56,11 @@ public class OrderNotificationController {
      * 获取未读通知数量
      */
     @GetMapping("/unreadCount")
-    public APIResponse unreadCount(@RequestParam Long serviceUserId) {
+    public APIResponse unreadCount(@RequestParam(required = false) Long serviceUserId) {
         try {
+            if (serviceUserId == null) {
+                return new APIResponse(ResponeCode.FAIL, "参数错误：serviceUserId不能为空");
+            }
             int count = notificationService.getUnreadCount(serviceUserId);
             return new APIResponse(ResponeCode.SUCCESS, "查询成功", count);
         } catch (Exception e) {
