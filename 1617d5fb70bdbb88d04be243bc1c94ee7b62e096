@@ -1,0 +1,41 @@
+src/main/java/com/gk/study/controller/OrderController.java
+  bc713db1402a71d4 104-112,296-303
+  9639943d0fd84394 144-155,158,160-192,194,198-202,204,207
+src/main/java/com/gk/study/entity/OrderNotification.java
+  bc713db1402a71d4 61-66
+src/main/java/com/gk/study/mapper/OrderNotificationMapper.java
+  bc713db1402a71d4 20,23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "1617d5fb70bdbb88d04be243bc1c94ee7b62e096",
+  "prompts": {
+    "9639943d0fd84394": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "BDMUIjo9pRwi",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 225,
+      "total_deletions": 12,
+      "accepted_lines": 221,
+      "overriden_lines": 0
+    },
+    "bc713db1402a71d4": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "cWTNW6L5VHhh",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 186,
+      "total_deletions": 128,
+      "accepted_lines": 87,
+      "overriden_lines": 0
+    }
+  }
+}
