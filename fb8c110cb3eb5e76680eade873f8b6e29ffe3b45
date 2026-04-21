@@ -1,0 +1,42 @@
+src/main/java/com/gk/study/service/OrderService.java
+  7c0db78919614f13 70-79
+src/main/java/com/gk/study/entity/Order.java
+  7c0db78919614f13 57
+src/main/java/com/gk/study/service/impl/OrderServiceImpl.java
+  7c0db78919614f13 649-662,664-687,689,692-696
+src/main/java/com/gk/study/controller/OrderController.java
+  afd5fde8d958805a 74-76,132-135,137,154,156-159,162-164,166,169,409-534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.0.39",
+  "base_commit_sha": "fb8c110cb3eb5e76680eade873f8b6e29ffe3b45",
+  "prompts": {
+    "7c0db78919614f13": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "rhBxPpjtAIRn",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 873,
+      "total_deletions": 789,
+      "accepted_lines": 182,
+      "overriden_lines": 4
+    },
+    "afd5fde8d958805a": {
+      "agent_id": {
+        "tool": "turing-coder",
+        "id": "t_NJKCsCYZmh",
+        "model": "claude-4.5"
+      },
+      "human_author": "leimaoqi <2920990663@qq.com>",
+      "messages": [],
+      "total_additions": 259,
+      "total_deletions": 171,
+      "accepted_lines": 147,
+      "overriden_lines": 0
+    }
+  }
+}
