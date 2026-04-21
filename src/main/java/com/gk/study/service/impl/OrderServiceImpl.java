@@ -646,4 +646,52 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         
         return order;
     }
+    
+    /**
+     * 确认订单完成
+     */
+    @Override
+    @Transactional
+    public void confirmOrderComplete(Long orderId, Long userId, Long thingId, Integer rating, String comment) {
+        // 1. 验证订单是否存在
+        Order order = mapper.selectById(orderId);
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+        
+        // 2. 验证订单是否属于该用户
+        if (!order.getUserId().equals(String.valueOf(userId))) {
+            throw new RuntimeException("无权操作此订单");
+        }
+        
+        // 3. 验证订单状态是否为已支付（status='2'）
+        if (!"2".equals(order.getStatus())) {
+            throw new RuntimeException("只有已支付的订单才能确认完成");
+        }
+        
+        // 4. 更新家政服务状态为空闲（service_status='0'）
+        Thing thing = thingMapper.selectById(thingId);
+        if (thing == null) {
+            throw new RuntimeException("家政服务不存在");
+        }
+        
+        thing.setServiceStatus("0");
+        thingMapper.updateById(thing);
+        
+        // 5. 更新订单完成时间
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        String completeTime = sdf.format(new Date());
+        order.setCompleteTime(completeTime);
+        order.setStatus("5"); // 更新订单状态为已完成
+        mapper.updateById(order);
+        
+        // 6. 可选：记录用户评价信息（如果提供了评分或评论）
+        if (rating != null || (comment != null && !comment.trim().isEmpty())) {
+            // 记录评价信息到日志，实际项目中可以保存到评论表
+            logger.info("订单完成，用户评价 - 订单ID: {}, 评分: {}, 评论: {}", orderId, rating, comment);
+        }
+        
+        logger.info("订单确认完成 - 订单ID: {}, 用户ID: {}, 家政服务ID: {}, 完成时间: {}", 
+            orderId, userId, thingId, completeTime);
+    }
 }

@@ -67,4 +67,14 @@ public interface OrderService {
      * 获取订单详情(包含超时信息)
      */
     Order getOrderDetail(Long id);
+    
+    /**
+     * 确认订单完成
+     * @param orderId 订单ID
+     * @param userId 用户ID
+     * @param thingId 家政服务ID
+     * @param rating 评分（1-5）
+     * @param comment 评论内容
+     */
+    void confirmOrderComplete(Long orderId, Long userId, Long thingId, Integer rating, String comment);
 }

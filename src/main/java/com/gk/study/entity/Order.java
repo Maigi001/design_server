@@ -53,6 +53,8 @@ public class Order implements Serializable {
     public String appointmentTime; // 上门时间
     @TableField
     public String amount; // 订单金额
+    @TableField
+    public String completeTime; // 订单完成时间
 
     @TableField(exist = false)
     public String username; // 用户名
